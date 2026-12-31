@@ -1,0 +1,52 @@
+# Simpan sebagai .github/workflows/ekstrak.yml
+name: ekstrak
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ["**.zip"]
+
+permissions:
+  contents: write
+
+jobs:
+  ekstrak:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Ekstrak semua zip
+        run: |
+          set -euo pipefail
+          mapfile -d '' ZIPS < <(find . -type f -iname '*.zip' -not -path './.git/*' -print0)
+          [ "${#ZIPS[@]}" -gt 0 ] || { echo "Tidak ada zip."; exit 0; }
+          # periksa semua dulu: file rahasia tidak boleh masuk repo publik
+          for z in "${ZIPS[@]}"; do
+            list="$(unzip -Z1 "$z")"
+            if grep -qiE '(\.(xbe|iso|key|jks|keystore)$|(^|/)(prdnxbe|patchprdn_[^/]+)/|XBE_KEY)' <<< "$list"; then
+              echo "::error::$z berisi file rahasia (XBE, kunci, atau engine terbuka). Hapus zip itu dari repo."
+              exit 1
+            fi
+          done
+          for z in "${ZIPS[@]}"; do
+            t="$(mktemp -d)"
+            unzip -oq "$z" -d "$t"
+            # kalau isi zip dibungkus satu folder (nama apa saja), pakai isi folder itu
+            src="$t"
+            shopt -s nullglob dotglob
+            top=("$t"/*)
+            if [ "${#top[@]}" -eq 1 ] && [ -d "${top[0]}" ] && [ -f "${top[0]}/port.env" ]; then src="${top[0]}"; fi
+            shopt -u nullglob dotglob
+            rm -rf "$src/.git" "$src/.github"
+            cp -a "$src/." .
+            rm -rf "$t" "$z"
+          done
+
+      - name: Commit hasil
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -qm "ekstrak zip [skip ci]"
+          git push
