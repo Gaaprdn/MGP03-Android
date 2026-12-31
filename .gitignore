@@ -1,0 +1,9 @@
+prdnxbe.key
+xbe.key
+XBE_KEY.txt
+*.jks
+prdnxbe/
+patchprdn_*/
+*.xbe
+*.iso
+generated/
