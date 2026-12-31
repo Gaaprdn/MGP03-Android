@@ -21,6 +21,9 @@ preBuild.dependsOn "fetchSDL"
 def versionHeader = file("../engine/prdnxbe/common/version.h").text
 def appVersion = (versionHeader =~ /APP_VERSION\s+"(\d+\.\d+\.\d+)"/)[0][1]
 def versionSuffix = (versionHeader =~ /APP_VERSION_SUFFIX\s+"(\.[A-Za-z0-9]+)"/).with { it.find() ? it.group(1) : "" }
+def passedName = project.hasProperty("versionName") ? project.versionName.toString().trim() : ""
+def defaultGithubRepo = ""
+def githubRepo = project.hasProperty("githubRepo") ? project.githubRepo.toString() : ""
 def finalName = versionSuffix ? appVersion + versionSuffix : ((passedName ==~ /\d+\.\d+\.\d+/) ? passedName : appVersion)
 android {
     namespace "Recomp.PrdnID.Game"
