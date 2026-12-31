@@ -4,8 +4,34 @@
 # ada di XBE baru. Skrip ini menambahkan nama yang hilang dengan nilai 0 ("tidak ada di image") supaya kode host
 # tetap bisa dikompilasi. Nilai 0 berarti fungsi itu tidak dikenali dan harus dicari tangan untuk game ini.
 import re, sys
-# alamat per game yang dicari tangan di default.xbe
-OVERRIDES = {}
+# alamat per game yang dicari tangan di default.xbe (MotoGP 3, TitleID 0x54510088, XDK 5849 D3D8LTCG)
+OVERRIDES = {
+    'D3D_DirtyFlags': '0x2BB870',
+    'D3D_IndexData': '0x2BC718',
+    'D3D_RenderState': '0x2BB878',
+    'D3D_Streams': '0x2B8FE0',
+    'D3D_DeferredTextureState': '0x2B91B8',
+    'D3D_SimpleRenderStateEncode': '0x2EBAA4',
+}
+# [abi] terverifikasi dari disassembly D3D8LTCG MotoGP 3 (XDK 5849)
+ABI_OVERRIDES = {
+    'CDevice_KickOff': '["edx"]',
+    'D3DDevice_DrawVertices': '["stack", "ecx", "eax"]',
+    'D3DDevice_SelectVertexShader': '["eax", "ebx"]',
+    'D3DDevice_SetIndices': '["ebx", "stack"]',
+    'D3DDevice_SetPixelShader': '["eax"]',
+    'D3DDevice_SetPixelShaderConstant': '["ecx", "stack", "eax"]',
+    'D3DDevice_SetShaderConstantMode': '["eax"]',
+    'D3DDevice_SetStreamSource': '["eax", "ebx", "stack"]',
+    'D3DDevice_SetTexture': '["eax", "stack"]',
+    'D3DDevice_SetTextureState_TexCoordIndex': '["esi", "stack"]',
+    'D3DDevice_SetTransform': '["eax", "edx"]',
+    'D3DDevice_Swap': '["eax"]',
+    'D3DResource_IsBusy': '["ecx"]',
+    'D3D_BlockOnTime': '["eax", "stack"]',
+    'D3D_InternalRelease': '["esi"]',
+    'Direct3D_CreateDevice': '["edx", "ebx", "esi", "eax", "stack", "ecx"]',
+}
 toml, names = sys.argv[1], sys.argv[2]
 want = {}
 for l in open(names, encoding='utf8'):
@@ -64,10 +90,8 @@ print('ensure_symbols: %d nama ditambahkan, %d nilai 0 diganti override' % (len(
 for n in fixed: print('   (ganti 0)', n)
 for s, n in added: print('  ', s, n)
 
-# jejak untuk crash.log ([xbe] trace): inisialisasi jaringan, pengelola di [obj+0x3A0], dan jalur START
-TRACE = [0x1FC810, 0x1FC070, 0x1FC460, 0x1FBCC0, 0x1FBDE0, 0x1FBBA0, 0x2740D0, 0x1FC740, 0x202D00,
-         0x2BA7C0, 0x2BA3C0, 0x1FCCB0, 0x48370, 0xD69B0, 0x274310, 0x2757A0, 0x276ED0, 0x276FB0,
-         0x274630, 0x2741F0, 0x264CD0]
+# jejak untuk crash.log ([xbe] trace): kosongkan untuk game baru, isi alamat terukur bila perlu
+TRACE = []
 cur = open(toml, encoding='utf8').read()
 if re.search(r'(?m)^\s*trace\s*=', cur):
     sys.exit('ensure_symbols: config sudah punya trace, gabungkan manual')
@@ -77,10 +101,10 @@ if n != 1:
 open(toml, 'w', encoding='utf8').write(cur)
 print('ensure_symbols: %d fungsi dijejak' % len(TRACE))
 
-# Fungsi yang hanya dipanggil lewat vtable bisa terlewat recompiler ("indirect call to unknown code", mis. 0x89B70).
+# Fungsi yang hanya dipanggil lewat vtable bisa terlewat recompiler ("indirect call to unknown code").
 # Sapu pointer di .rdata/.data yang menunjuk awal fungsi di .text (selaras 16 byte, didahului int3) lalu daftarkan semua.
 import struct
-xbe = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'default.xbe'), 'rb').read()
+xbe = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'default.xbe'), 'rb').read()
 u32 = lambda o: struct.unpack_from('<I', xbe, o)[0]
 base, secs = u32(0x104), {}
 for i in range(u32(0x11C)):
@@ -95,9 +119,8 @@ for name in ('.rdata', '.data'):
         p = u32(o)
         if tva < p < tva + trs and p % 16 == 0 and xbe[tra + p - tva - 1] == 0xCC:
             found.add(p)
-# Fungsi yang alamatnya hanya muncul sebagai konstanta di dalam kode (callback yang dipasang saat runtime) tidak
-# tersapu di atas. 0xB4420 sudah terbukti membuat FC; empat lainnya berpola sama.
-found |= {0x4C210, 0xB4420, 0x1ECF20, 0x22BA50, 0x4640C0}
+# Tambahkan alamat callback per game yang ditemukan lewat log runtime (kosongkan untuk game baru).
+found |= set()
 cur = open(toml, encoding='utf8').read()
 table = re.search(r'(?ms)^\[functions\][ \t]*$(.*?)(?=^\[|\Z)', cur)
 old = {int(k, 0) for k in re.findall(r'(?m)^\s*"?(0x[0-9A-Fa-f]+|\d+)"?\s*=', table.group(1))} if table else set()
@@ -109,3 +132,20 @@ else:
     cur += '\n[functions]\n' + add
 open(toml, 'w', encoding='utf8').write(cur)
 print('ensure_symbols: %d fungsi vtable didaftarkan' % len(found - old))
+
+# Terapkan ABI_OVERRIDES ke bagian [abi] (mengganti placeholder "?" dari D3D8LTCG)
+if ABI_OVERRIDES:
+    cur = open(toml, encoding='utf8').read()
+    lines = cur.split('\n')
+    in_abi, abi_fixed = False, 0
+    for i, l in enumerate(lines):
+        if re.match(r'\s*\[(\w+)\]\s*$', l):
+            in_abi = (re.match(r'\s*\[(\w+)\]\s*$', l).group(1) == 'abi')
+            continue
+        if in_abi:
+            m = re.match(r'(\s*)([A-Za-z_]\w*)(\s*=\s*)\[[^\]]*\](.*)$', l)
+            if m and m.group(2) in ABI_OVERRIDES:
+                lines[i] = '%s%s%s%s%s' % (m.group(1), m.group(2), m.group(3), ABI_OVERRIDES[m.group(2)], m.group(4))
+                abi_fixed += 1
+    open(toml, 'w', encoding='utf8').write('\n'.join(lines))
+    print('ensure_symbols: %d entri [abi] diisi' % abi_fixed)
