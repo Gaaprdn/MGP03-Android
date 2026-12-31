@@ -1,1 +1,14 @@
 # [[hook]] per game. Tambahkan hanya dengan alamat terukur.
+
+# MotoGP 3 (TitleID 0x54510088, XDK 5849 D3D8LTCG):
+# Host HLE replaces Direct3D_CreateDevice, so m_Miniport.m_pRegBase ([0x2BB868]+0x1C28 = 0x2BAFE8) is 0.
+# 0x2B20EC (CMiniport tile clear) calls 0x2B21B3 (polls NV2A [esi+0x3214]), crashing at fault_addr=0x100003214.
+[[hook]]
+at = 0x2B20EC
+call = "motogp3_miniport_destroy_tile"
+on_true = "ret"
+
+[[hook]]
+at = 0x2B21B3
+call = "motogp3_miniport_wait_tile_idle"
+on_true = "ret"
