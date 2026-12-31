@@ -1,0 +1,110 @@
+# Simpan sebagai .github/workflows/build.yml (dijalankan manual). Pengaturan per game ada di port.env.
+# Secret wajib: PRDNXBE_KEY_B64, XBE_KEY, PRIVATE_TOKEN. Opsional: KEYSTORE64 dan BLACK_*
+# APK dan log dikirim ke repo private. Log Actions repo publik bisa dibaca siapa saja.
+name: build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Siapkan proyek
+        run: |
+          set -euo pipefail
+          W="$RUNNER_TEMP/game"; mkdir -p "$W" "$RUNNER_TEMP/logs"
+          git archive HEAD | tar -x -C "$W"
+          # kalau ekstrak.yml belum dijalankan, zip dibongkar di sini
+          find "$W" -maxdepth 2 -type f -iname '*.zip' -exec unzip -oq {} -d "$W" \;
+          for f in port.env buka.sh CMakeLists.txt; do
+            [ -f "$W/$f" ] || { echo "::error::$f tidak ada, unggah zip proyek"; exit 1; }
+          done
+          tr -d '\r' < "$W/port.env" | grep -E '^(NAMA|XBE_SHA1|REPO_PRIVATE)=[A-Za-z0-9._/-]+$' >> "$GITHUB_ENV"
+          echo "W=$W" >> "$GITHUB_ENV"
+
+      - name: Buka engine dan default.xbe
+        env:
+          GH_TOKEN: ${{ secrets.PRIVATE_TOKEN }}
+          KEY_B64: ${{ secrets.PRDNXBE_KEY_B64 }}
+          XBE_KEY: ${{ secrets.XBE_KEY }}
+        run: |
+          set -euo pipefail
+          [ -n "$GH_TOKEN" ] || { echo "::error::secret PRIVATE_TOKEN belum diisi"; exit 1; }
+          [ -n "$KEY_B64" ] || { echo "::error::secret PRDNXBE_KEY_B64 belum diisi"; exit 1; }
+          [ -n "$XBE_KEY" ] || { echo "::error::secret XBE_KEY belum diisi"; exit 1; }
+          case "$REPO_PRIVATE" in */*) PRIVATE="$REPO_PRIVATE" ;; *) PRIVATE="$GITHUB_REPOSITORY_OWNER/$REPO_PRIVATE" ;; esac
+          [ "$(gh api "repos/$PRIVATE" --jq .private)" = "true" ] || { echo "::error::$PRIVATE harus ada dan private"; exit 1; }
+          echo "PRIVATE_REPO=$PRIVATE" >> "$GITHUB_ENV"
+          K="$RUNNER_TEMP/prdnxbe.key"
+          printf '%s' "$KEY_B64" | tr -d '[:space:]' | base64 -d > "$K"
+          sh "$W/buka.sh" "$K"
+          rm -f "$K"
+          mkdir -p "$W/assets" "$W/config"
+          [ -f "$W/default.xbe.enc" ] || { echo "::error::default.xbe.enc belum ada, lihat README"; exit 1; }
+          XK="$(printf '%s' "$XBE_KEY" | tr -d '[:space:]')"
+          XK="$XK" openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -pass env:XK \
+            -in "$W/default.xbe.enc" -out "$W/assets/default.xbe" \
+            || { echo "::error::XBE_KEY tidak cocok dengan default.xbe.enc"; exit 1; }
+          if [ -n "${XBE_SHA1:-}" ]; then echo "$XBE_SHA1  $W/assets/default.xbe" | sha1sum -c -; fi
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Alat build
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build clang > /dev/null
+          S="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$S" --licenses > /dev/null || true
+          "$S" "platforms;android-34" "ndk;28.2.13676358" "cmake;3.31.6" > /dev/null
+
+      - name: Rekompilasi default.xbe
+        run: |
+          set -euo pipefail
+          cd "$W"
+          {
+            cmake -S core/tools -B "$RUNNER_TEMP/tools" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ &&
+            cmake --build "$RUNNER_TEMP/tools" &&
+            "$RUNNER_TEMP/tools/xbe_symbols" assets/default.xbe core/sdk/xdk --out config/game.toml --name game &&
+            python3 core/tools/ensure_symbols.py config/game.toml core/tools/host_symbols.txt &&
+            "$RUNNER_TEMP/tools/xbe_recomp" config/game.toml --xdk core/sdk/xdk
+          } > "$RUNNER_TEMP/logs/recomp.log" 2>&1 || { echo "::error::rekompilasi gagal, lihat recomp.log di Releases repo private"; exit 1; }
+
+      - name: Build APK
+        env:
+          KEYSTORE64: ${{ secrets.KEYSTORE64 }}
+          BLACK_KEYSTORE_PASSWORD: ${{ secrets.BLACK_KEYSTORE_PASSWORD }}
+          BLACK_KEY_ALIAS: ${{ secrets.BLACK_KEY_ALIAS }}
+          BLACK_KEY_PASSWORD: ${{ secrets.BLACK_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          cd "$W"
+          TYPE=Debug
+          if [ -n "$KEYSTORE64" ]; then
+            printf '%s' "$KEYSTORE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            export BLACK_KEYSTORE="$RUNNER_TEMP/release.jks"
+            TYPE=Release
+          fi
+          bash gradlew ":app:assemble$TYPE" -PversionCode=${{ github.run_number }} --no-daemon --stacktrace \
+            > "$RUNNER_TEMP/logs/build.log" 2>&1 || { echo "::error::build gagal, lihat build.log di Releases repo private"; exit 1; }
+          cp "$(find app/build/outputs/apk -name '*.apk' | head -n 1)" "$RUNNER_TEMP/$NAMA.apk"
+
+      - name: Kirim APK dan log ke repo private
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.PRIVATE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=("$RUNNER_TEMP"/logs/*.log "$RUNNER_TEMP"/*.apk)
+          [ "${#files[@]}" -gt 0 ] || exit 0
+          gh release create "$NAMA-${{ github.run_number }}-${{ github.run_attempt }}" "${files[@]}" \
+            --repo "$PRIVATE_REPO" --title "$NAMA build ${{ github.run_number }}" --notes "Build pribadi" > /dev/null
