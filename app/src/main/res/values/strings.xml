@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Xbox Recomp</string>
-    <string name="port_credit">Xbox Recomp PRDN Team (%1$s)</string>
+    <string name="app_name" translatable="false">MotoGP 3</string>
+    <string name="port_credit">MotoGP 3 PRDN Team (%1$s)</string>
     <string name="credits">Credits</string>
     <string name="credits_contributors">Contributor: Rangga Casper</string>
     <string name="close">Close</string>
@@ -38,12 +38,12 @@
 
     <!-- where the game goes -->
     <string name="storage_access">Storage access</string>
-    <string name="storage_text">Xbox Recomp reads the game from the PrdnID/XboxRecomp folder on your phone\'s storage and keeps its saves, logs and crash reports there. The game can\'t start without this access:\n\n%1$s\n\n%2$s</string>
+    <string name="storage_text">MotoGP 3 reads the game from the PrdnID/MotoGP3 folder on your phone\'s storage and keeps its saves, logs and crash reports there. The game can\'t start without this access:\n\n%1$s\n\n%2$s</string>
     <string name="storage_all_files">Tap Allow access, turn on \"Allow access to manage all files\", then come back.</string>
     <string name="storage_permission">Tap Allow access and allow storage.</string>
     <string name="allow_access">Allow access</string>
     <string name="game_files">Game files</string>
-    <string name="game_files_text">Copy the game into the PrdnID/XboxRecomp folder on your phone\'s storage:\n\n%1$s\n\nor into a PrdnID/XboxRecomp folder at the top of your SD card.\n\nIts disc image (.iso), or default.xbe with its folders. The game starts as soon as they are there.\n\nOr import the disc image from your Downloads, a cloud drive or a USB stick.</string>
+    <string name="game_files_text">Copy the game into the PrdnID/MotoGP3 folder on your phone\'s storage:\n\n%1$s\n\nor into a PrdnID/MotoGP3 folder at the top of your SD card.\n\nIts disc image (.iso), or default.xbe with its folders. The game starts as soon as they are there.\n\nOr import the disc image from your Downloads, a cloud drive or a USB stick.</string>
 
     <string name="storage_intro">Saves, logs and the game live in this folder:</string>
     <string name="copy_path">Copy</string>
@@ -70,7 +70,7 @@
     <string name="import_failed">Import failed</string>
 
     <!-- add-on cars -->
-    <string name="game_files_intro">Put the game (.iso, or default.xbe with its folders) in this folder, or in PrdnID/XboxRecomp on your SD card:</string>
+    <string name="game_files_intro">Put the game (.iso, or default.xbe with its folders) in this folder, or in PrdnID/MotoGP3 on your SD card:</string>
     <string name="game_files_tail">The game starts as soon as the files are there. Or tap Import game to pick the .iso.</string>
 
     <!-- start screen (XboxScreen, 0.2.8) -->

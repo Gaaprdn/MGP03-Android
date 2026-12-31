@@ -47,7 +47,7 @@ import org.libsdl.app.SDLControllerManager;
 // the app comes back without them; the game itself waits and starts as soon as it finds the files.
 // At launch it also asks GitHub for a newer release (UpdateChecker) and tells of it once nothing else is asked.
 public class XboxActivity extends SDLActivity {
-    static final String SHARED = "PrdnID/XboxRecomp";  // under the storage root; also on each SD card
+    static final String SHARED = "PrdnID/MotoGP3";  // under the storage root; also on each SD card
 
     private DialogHandle dialog;  // the one up, at most one at a time
     private boolean resumed;

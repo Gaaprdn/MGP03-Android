@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Indonesian (Android's "in" covers id too) -->
 <resources>
-    <string name="port_credit">Xbox Recomp PRDN Team (%1$s)</string>
+    <string name="port_credit">MotoGP 3 PRDN Team (%1$s)</string>
     <string name="credits">Kredit</string>
     <string name="credits_contributors">Kontributor: Rangga Casper</string>
     <string name="close">Tutup</string>
@@ -37,12 +37,12 @@
 
     <!-- where the game goes -->
     <string name="storage_access">Akses penyimpanan</string>
-    <string name="storage_text">Xbox Recomp membaca game dari folder PrdnID/XboxRecomp di penyimpanan HP kamu dan menyimpan save, log, serta laporan crash di sana. Game tidak bisa dimulai tanpa akses ini:\n\n%1$s\n\n%2$s</string>
+    <string name="storage_text">MotoGP 3 membaca game dari folder PrdnID/MotoGP3 di penyimpanan HP kamu dan menyimpan save, log, serta laporan crash di sana. Game tidak bisa dimulai tanpa akses ini:\n\n%1$s\n\n%2$s</string>
     <string name="storage_all_files">Ketuk Izinkan akses, aktifkan \"Izinkan akses untuk mengelola semua file\", lalu kembali.</string>
     <string name="storage_permission">Ketuk Izinkan akses, lalu izinkan penyimpanan.</string>
     <string name="allow_access">Izinkan akses</string>
     <string name="game_files">File game</string>
-    <string name="game_files_text">Salin game ke folder PrdnID/XboxRecomp di penyimpanan HP kamu:\n\n%1$s\n\natau ke folder PrdnID/XboxRecomp di bagian paling atas kartu SD.\n\nBisa disc image-nya (.iso), atau default.xbe beserta folder-foldernya. Game langsung dimulai begitu file-nya ada di sana.\n\nAtau impor disc image dari folder Download, cloud drive, atau flashdisk USB.</string>
+    <string name="game_files_text">Salin game ke folder PrdnID/MotoGP3 di penyimpanan HP kamu:\n\n%1$s\n\natau ke folder PrdnID/MotoGP3 di bagian paling atas kartu SD.\n\nBisa disc image-nya (.iso), atau default.xbe beserta folder-foldernya. Game langsung dimulai begitu file-nya ada di sana.\n\nAtau impor disc image dari folder Download, cloud drive, atau flashdisk USB.</string>
 
     <string name="storage_intro">Game, save, dan log ada di folder ini:</string>
     <string name="copy_path">Salin</string>
@@ -69,7 +69,7 @@
     <string name="import_failed">Impor gagal</string>
 
     <!-- add-on cars -->
-    <string name="game_files_intro">Taruh game (.iso, atau default.xbe beserta foldernya) di folder ini, atau di PrdnID/XboxRecomp pada kartu SD:</string>
+    <string name="game_files_intro">Taruh game (.iso, atau default.xbe beserta foldernya) di folder ini, atau di PrdnID/MotoGP3 pada kartu SD:</string>
     <string name="game_files_tail">Game langsung mulai begitu file-nya ada. Atau ketuk Impor game untuk memilih file .iso.</string>
 
     <!-- layar awal (XboxScreen, 0.2.8) -->
