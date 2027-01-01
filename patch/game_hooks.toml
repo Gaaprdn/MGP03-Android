@@ -88,3 +88,12 @@ on_true = "ret"
 at = 0x2B1D4B
 call = "motogp3_miniport_shutdown"
 on_true = "ret"
+
+# MotoGP 3: sub_00013A60 (called by sub_0001A440) reads D3D__pDevice ([0x2BB868]) surface slots:
+# 0 -> +0x1A18 (FrontBuffer), 1 -> +0x1A14 (BackBuffer), 2 -> +0x1A1C (2nd BackBuffer), 3 -> +0x1A08 (Depth).
+# Host D3D8 HLE only sets +0x1A04, +0x1A08, +0x1A14, and +0x1A18; +0x1A1C remains 0.
+# Calling sub_00013A60 with eax=2 dereferences [esi] with esi=0 at 0x13A7E (fault_addr=0x100000000).
+[[hook]]
+at = 0x13A60
+call = "motogp3_ensure_backbuffer_slots"
+
