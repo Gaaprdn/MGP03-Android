@@ -97,3 +97,11 @@ on_true = "ret"
 at = 0x13A60
 call = "motogp3_ensure_backbuffer_slots"
 
+# MotoGP 3: sub_00023210 calls 0x241256 (XONLINE thunk: mov ecx, [0x346530]; jmp 0x24D84F).
+# Host HLE replaces XOnlineStartup so [0x346530] is 0; 0x24D84F returns 0x80150005 without
+# zeroing *out_count ([esp+8]). sub_00023210 ignores the HRESULT and loops over uninitialized
+# [esp+0xC], crashing at fault_addr=0x15394b964.
+[[hook]]
+at = 0x24D84F
+call = "motogp3_xonline_get_users"
+on_true = "ret"
