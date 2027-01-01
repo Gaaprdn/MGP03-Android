@@ -195,11 +195,12 @@ if ABI_OVERRIDES:
     in_abi, abi_seen, abi_fixed = False, set(), 0
     abi_end = None
     for i, l in enumerate(lines):
-        m_sec = re.match(r'\s*\[(\w+)\]\s*$', l)
-        if m_sec:
+        m_sec = re.match(r'\s*\[\s*(\w+)\s*\]\s*$', l)
+        is_any_sec = bool(re.match(r'\s*\[', l))
+        if is_any_sec:
             if in_abi:
                 abi_end = i
-            in_abi = (m_sec.group(1) == 'abi')
+            in_abi = bool(m_sec and m_sec.group(1) == 'abi')
             continue
         if in_abi:
             m = re.match(r'(\s*)([A-Za-z_]\w*)(\s*=\s*)\[[^\]]*\](.*)$', l)
