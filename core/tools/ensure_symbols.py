@@ -12,11 +12,13 @@ OVERRIDES = {
     'D3D_Streams': '0x2B8FE0',
     'D3D_DeferredTextureState': '0x2B91B8',
     'D3D_SimpleRenderStateEncode': '0x2EBAA4',
+    'D3DDevice_LoadVertexShader': '0x2AD220',
 }
 # [abi] terverifikasi dari disassembly D3D8LTCG MotoGP 3 (XDK 5849)
 ABI_OVERRIDES = {
     'CDevice_KickOff': '["edx"]',
     'D3DDevice_DrawVertices': '["stack", "ecx", "eax"]',
+    'D3DDevice_LoadVertexShader': '["eax", "stack"]',
     'D3DDevice_SelectVertexShader': '["eax", "ebx"]',
     'D3DDevice_SetIndices': '["ebx", "stack"]',
     'D3DDevice_SetPixelShader': '["eax"]',
@@ -184,19 +186,35 @@ else:
 open(toml, 'w', encoding='utf8').write(cur)
 print('ensure_symbols: %d fungsi vtable didaftarkan' % len(found - old))
 
-# Terapkan ABI_OVERRIDES ke bagian [abi] (mengganti placeholder "?" dari D3D8LTCG)
+# Terapkan ABI_OVERRIDES ke bagian [abi] (mengganti placeholder "?" atau menambahkan yang hilang dari D3D8LTCG)
 if ABI_OVERRIDES:
     cur = open(toml, encoding='utf8').read()
     lines = cur.split('\n')
-    in_abi, abi_fixed = False, 0
+    in_abi, abi_seen, abi_fixed = False, set(), 0
+    abi_end = None
     for i, l in enumerate(lines):
-        if re.match(r'\s*\[(\w+)\]\s*$', l):
-            in_abi = (re.match(r'\s*\[(\w+)\]\s*$', l).group(1) == 'abi')
+        m_sec = re.match(r'\s*\[(\w+)\]\s*$', l)
+        if m_sec:
+            if in_abi:
+                abi_end = i
+            in_abi = (m_sec.group(1) == 'abi')
             continue
         if in_abi:
             m = re.match(r'(\s*)([A-Za-z_]\w*)(\s*=\s*)\[[^\]]*\](.*)$', l)
             if m and m.group(2) in ABI_OVERRIDES:
                 lines[i] = '%s%s%s%s%s' % (m.group(1), m.group(2), m.group(3), ABI_OVERRIDES[m.group(2)], m.group(4))
+                abi_seen.add(m.group(2))
                 abi_fixed += 1
+    if in_abi:
+        abi_end = len(lines)
+    sym_table = re.search(r'(?ms)^\[symbols\][ \t]*$(.*?)(?=^\[|\Z)', cur)
+    have_syms = {m.group(1) for m in re.finditer(r'(?m)^\s*([A-Za-z_]\w*)\s*=\s*0x0*[1-9A-Fa-f]', sym_table.group(1))} if sym_table else set()
+    abi_add = ['%s = %s  # override tangan (ensure_symbols.py)' % (k, v) for k, v in ABI_OVERRIDES.items() if k not in abi_seen and k in have_syms]
+    if abi_add:
+        if abi_end is None:
+            lines += ['', '[abi]'] + abi_add
+        else:
+            lines[abi_end:abi_end] = abi_add
+        abi_fixed += len(abi_add)
     open(toml, 'w', encoding='utf8').write('\n'.join(lines))
-    print('ensure_symbols: %d entri [abi] diisi' % abi_fixed)
+    print('ensure_symbols: %d entri [abi] diisi (%d baru)' % (abi_fixed, len(abi_add)))
