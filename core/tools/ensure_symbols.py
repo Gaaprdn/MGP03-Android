@@ -112,15 +112,66 @@ for i in range(u32(0x11C)):
     va, ra, rs, nm = u32(o + 4), u32(o + 12), u32(o + 16), u32(o + 20) - base
     secs[xbe[nm:xbe.index(b'\0', nm)].decode()] = (va, ra, rs)
 tva, tra, trs = secs['.text']
+def _prev_ok(p):
+    if not (tva < p < tva + trs): return False
+    b1 = xbe[tra + p - tva - 1]
+    b3 = xbe[tra + p - tva - 3] if p - tva >= 3 else 0
+    return b1 in (0xCC, 0xC3, 0x90) or (b3 == 0xC2 and xbe[tra + p - tva - 1] == 0x00)
+
+def _start_ok(p):
+    o = tra + p - tva
+    b = xbe[o:o + 6]
+    if not b or b[0] in (0x00, 0xCC): return False
+    if b[0] == 0xC3: return True  # ret stub (mis. 0x16FE49)
+    if b[0] == 0xC2 and len(b) >= 3 and b[2] == 0x00 and b[1] <= 0x40: return True  # ret imm16 stub
+    if b[0] == 0xE9: return True  # jmp rel32 thunk
+    if b[:3] == b'\x55\x8b\xec': return True  # push ebp; mov ebp, esp
+    if b[:2] in (b'\x83\xec', b'\x81\xec'): return True  # sub esp, imm
+    if b[:3] == b'\x6a\xff\x68': return True  # SEH prologue
+    if b[0] in (0x50, 0x51, 0x52, 0x53, 0x55, 0x56, 0x57, 0x6A): return True
+    if b[:2] in (b'\x8b\x01', b'\x8b\x41', b'\x8b\x51', b'\x8b\x48', b'\x8b\x46', b'\x8b\x47',
+                 b'\x8b\x06', b'\x8b\x07', b'\x8b\x42', b'\x8b\x45', b'\x8b\x15', b'\x8b\x44',
+                 b'\x8b\x4c', b'\x8b\x54', b'\x8b\xf1', b'\x8b\x0d', b'\xa1', b'\xd9\x44',
+                 b'\xd9\x05', b'\x0f\xb6', b'\x0f\xbf', b'\x80\x7c', b'\x83\x3d', b'\x83\x79',
+                 b'\x83\x7e', b'\x83\x7f', b'\x33\xc0', b'\x32\xc0', b'\x8a\x44', b'\x8a\x41',
+                 b'\x66\x8b'): return True
+    if b[:3] in (b'\x8b\x04\x24', b'\x8b\x44\x24', b'\x8b\x4c\x24', b'\x8b\x54\x24', b'\x83\x7c\x24'): return True
+    if b[0] == 0xB8 and len(b) >= 6 and b[5] in (0xC3, 0xC2): return True
+    return False
+
+def _is_fn_entry(p):
+    if not (tva < p < tva + trs): return False
+    if xbe[tra + p - tva] in (0x00, 0xCC): return False
+    return (p % 16 == 0 and xbe[tra + p - tva - 1] == 0xCC) or (_prev_ok(p) and _start_ok(p))
+
 found = set()
+# 1. Sapu pointer fungsi di .rdata dan .data (vtable, tabel callback, CRT init/term)
 for name in ('.rdata', '.data'):
     va, ra, rs = secs[name]
     for o in range(ra, ra + rs - 3, 4):
         p = u32(o)
-        if tva < p < tva + trs and p % 16 == 0 and xbe[tra + p - tva - 1] == 0xCC:
+        if _is_fn_entry(p):
             found.add(p)
-# Tambahkan alamat callback per game yang ditemukan lewat log runtime (kosongkan untuk game baru).
-found |= set()
+# 2. Sapu alamat fungsi immediate di .text (push imm32, mov [mem], imm32, mov [reg+off], imm32, mov reg, imm32)
+_i, _end = tra, tra + trs - 6
+while _i < _end:
+    _op = xbe[_i]
+    _p = 0
+    if _op == 0x68:
+        _p = u32(_i + 1)
+    elif _op == 0xC7 and xbe[_i + 1] == 0x05 and _i + 10 <= tra + trs:
+        _p = u32(_i + 6)
+    elif _op == 0xC7 and (xbe[_i + 1] & 0xF8) == 0x40 and _i + 7 <= tra + trs:
+        _p = u32(_i + 3)
+    elif 0xB8 <= _op <= 0xBF:
+        _p = u32(_i + 1)
+    if _p and _p not in found and _is_fn_entry(_p):
+        found.add(_p)
+    _i += 1
+# Tambahkan alamat callback per game yang ditemukan lewat log runtime / disassembly default.xbe:
+# 0x169E1A: thread attach/detach callback (didaftarkan ke [0x319F04] dari 0x1689FE, didahului pop esi)
+# 0x16FE49: ret stub yang dipanggil 0x169E1A lewat [0x31A43C] / [0x31A440]
+found |= {0x169E1A, 0x16FE49}
 cur = open(toml, encoding='utf8').read()
 table = re.search(r'(?ms)^\[functions\][ \t]*$(.*?)(?=^\[|\Z)', cur)
 old = {int(k, 0) for k in re.findall(r'(?m)^\s*"?(0x[0-9A-Fa-f]+|\d+)"?\s*=', table.group(1))} if table else set()
