@@ -77,6 +77,8 @@ android {
             debuggable project.hasProperty("debuggable")
         }
         debug {
+            // Jika keystore permanen tersedia, pakai juga untuk debug agar bisa update in-place tanpa uninstall.
+            if (keystore) signingConfig signingConfigs.release
             // the recompiled code is far too slow unoptimized
             externalNativeBuild {
                 cmake {
@@ -115,8 +117,14 @@ android {
 // KEYSTORE64 didekode oleh workflow ke BLACK_KEYSTORE sebelum assembleRelease.
 tasks.register("verifyReleaseKeystore") {
     doLast {
-        if (!System.getenv("BLACK_KEYSTORE")) {
-            throw new GradleException("BLACK_KEYSTORE tidak tersedia. Siapkan keystore rilis permanen dan secrets signing sebelum assembleRelease.")
+        def ks = System.getenv("BLACK_KEYSTORE")
+        if (!ks || !file(ks).exists()) {
+            throw new GradleException("BLACK_KEYSTORE tidak tersedia atau file tidak ditemukan: ${ks}. Siapkan keystore rilis permanen dan secrets signing sebelum assembleRelease.")
+        }
+        for (name in ["BLACK_KEYSTORE_PASSWORD", "BLACK_KEY_ALIAS", "BLACK_KEY_PASSWORD"]) {
+            if (!System.getenv(name)) {
+                throw new GradleException("Secret ${name} belum diisi. Semua secret signing wajib ada agar APK bisa update in-place tanpa uninstall.")
+            }
         }
     }
 }
