@@ -104,5 +104,12 @@ jobs:
           shopt -s nullglob
           files=("$RUNNER_TEMP"/logs/*.log "$RUNNER_TEMP"/*.apk)
           [ "${#files[@]}" -gt 0 ] || exit 0
-          gh release create "$NAMA-${{ github.run_number }}-${{ github.run_attempt }}" "${files[@]}" \
-            --repo "$PRIVATE_REPO" --title "$NAMA build ${{ github.run_number }}" --notes "Build pribadi" > /dev/null
+          [ -n "${PRIVATE_REPO:-}" ] && [ -n "${NAMA:-}" ] || exit 0
+          TAG="$NAMA-latest"
+          # Hapus semua release lama agar di repo private tetap hanya ada 1 release
+          for old in $(gh release list --repo "$PRIVATE_REPO" --limit 100 --json tagName --jq '.[].tagName'); do
+            gh release delete "$old" --repo "$PRIVATE_REPO" --yes --cleanup-tag || true
+          done
+          gh release create "$TAG" "${files[@]}" \
+            --repo "$PRIVATE_REPO" --title "$NAMA build ${{ github.run_number }}" \
+            --notes "Build pribadi (run ${{ github.run_number }}-${{ github.run_attempt }})" --latest > /dev/null
