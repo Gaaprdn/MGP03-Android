@@ -89,10 +89,10 @@ jobs:
           set -euo pipefail
           cd "$W"
           TYPE=Debug
-          if [ -n "$KEYSTORE64" ]; then
-            printf '%s' "$KEYSTORE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            export BLACK_KEYSTORE="$RUNNER_TEMP/release.jks"
-            TYPE=Release
+          if [ -n "$KEYSTORE64" ] || { echo "::error::secret KEYSTORE64 kosong (pastikan di Repository secrets)"; exit 1; }
+printf '%s' "$KEYSTORE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/release.jks"
+export BLACK_KEYSTORE="$RUNNER_TEMP/release.jks"
+TYPE=Release
           fi
           bash gradlew ":app:assemble$TYPE" -PversionCode=${{ github.run_number }} --no-daemon --stacktrace \
             > "$RUNNER_TEMP/logs/build.log" 2>&1 || { echo "::error::build gagal, lihat build.log di Releases repo private"; exit 1; }
