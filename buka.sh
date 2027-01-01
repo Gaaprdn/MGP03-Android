@@ -14,3 +14,9 @@ for f in engine/prdnxbe.enc patch/patchprdn_*.enc; do
 done
 for f in engine/prdnxbe.enc patch/patchprdn_*.enc; do tar -xzf "$tmp/$(basename "$f" .enc).tgz" -C "$(dirname "$f")"; done
 echo "Terbuka: engine/prdnxbe/ dan patch/patchprdn_*/"
+echo ""
+echo "WAJIB BACA sebelum mengedit:"
+echo "  1. AGENTS.md"
+echo "  2. engine/prdnxbe/PRDNXBE.md"
+echo "  3. engine/prdnxbe/SOP Recomp.md"
+echo "  4. engine/prdnxbe/Roadmap recomp.md"
