@@ -19,69 +19,7 @@ at = 0x2B21B3
 call = "motogp3_miniport_wait_tile_idle"
 on_true = "ret"
 
-# MotoGP 3 DSOUND 3D buffer setters (XTLID 0xB0065..0xB007B) were not matched by xbe_symbols,
-# so they execute original DSOUND code and dereference NULL [m_pCore+0xB4].
-# 0x2122F1 -> 0x212061 -> 0x211BF6 crashed at fault_addr=0x100000044.
-[[hook]]
-at = 0x21223F
-call = "motogp3_dsound_noop"
-on_true = "ret"
-
-[[hook]]
-at = 0x212263
-call = "motogp3_dsound_noop"
-on_true = "ret"
-
-[[hook]]
-at = 0x212287
-call = "motogp3_dsound_noop"
-on_true = "ret"
-
-[[hook]]
-at = 0x2122BC
-call = "motogp3_dsound_noop"
-on_true = "ret"
-
-[[hook]]
-at = 0x2122F1
-call = "motogp3_dsound_noop"
-on_true = "ret"
-
-[[hook]]
-at = 0x212315
-call = "motogp3_dsound_noop"
-on_true = "ret"
-
-[[hook]]
-at = 0x212339
-call = "motogp3_dsound_noop"
-on_true = "ret"
-
-# Additional unmatched DSOUND .XTLID methods whose inner bodies dereference [this+0x10] (NULL on Host HLE).
-[[hook]]
-at = 0x21168D
-call = "motogp3_dsound_noop"
-on_true = "ret"
-
-[[hook]]
-at = 0x2121B5
-call = "motogp3_dsound_noop"
-on_true = "ret"
-
-[[hook]]
-at = 0x2114D6
-call = "motogp3_dsound_noop"
-on_true = "ret"
-
-[[hook]]
-at = 0x211528
-call = "motogp3_dsound_noop"
-on_true = "ret"
-
-[[hook]]
-at = 0x21157A
-call = "motogp3_dsound_noop"
-on_true = "ret"
+# Metode DSOUND yang dulu di-noop kini dipetakan ke engine suara (DSOUND_ADDRS di core/tools/ensure_symbols.py).
 
 # 0x2B1D4B (CMiniport shutdown/reset): reads/writes [edi+0x9140], [edi+0x3214], [edi+0x3220] with edi=[eax]=m_pRegBase.
 [[hook]]

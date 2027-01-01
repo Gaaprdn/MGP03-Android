@@ -15,6 +15,21 @@ OVERRIDES = {
     'D3DDevice_LoadVertexShader': '0x2AD220',
     'D3DDevice_SetPalette': '0x2AB6E0',
 }
+# DSOUND MotoGP 3: diverifikasi dari tabel .XTLID dan disassembly. Dipaksa (bukan hanya pengganti 0).
+DSOUND_ADDRS = {
+    'IDirectSoundBuffer_SetPitch': '0x21168D',
+    'IDirectSoundBuffer_SetMaxDistance': '0x21223F',
+    'IDirectSoundBuffer_SetMinDistance': '0x212263',
+    'IDirectSoundBuffer_SetPosition': '0x212287',
+    'IDirectSoundBuffer_SetVelocity': '0x2122BC',
+    'IDirectSoundBuffer_SetDistanceFactor': '0x2122F1',
+    'IDirectSoundBuffer_SetDopplerFactor': '0x212315',
+    'IDirectSoundBuffer_SetRolloffFactor': '0x212339',
+    'CDirectSoundStream_SetVolume': '0x2114D6',
+    'CDirectSoundStream_SetHeadroom': '0x211528',
+    'CDirectSoundStream_SetMixBinVolumes': '0x21157A',
+    'CDirectSoundStream_SetMixBins': '0x2121B5',
+}
 # [abi] terverifikasi dari disassembly D3D8LTCG MotoGP 3 (XDK 5849)
 ABI_OVERRIDES = {
     'CDevice_KickOff': '["edx"]',
@@ -72,7 +87,15 @@ for sec, ns in want.items():
         end = next((i for i in range(idx + 1, len(lines)) if re.match(r'\s*\[', lines[i])), len(lines))
         lines[end:end] = add + ['']
     added += [(sec, n) for n in miss]
-open(toml, 'w', encoding='utf8').write('\n'.join(lines))
+text = '\n'.join(lines)
+for name, addr in DSOUND_ADDRS.items():
+    # nama lain yang kebetulan menempati alamat ini dikosongkan
+    text = re.sub(r'(?m)^(\s*(?!%s\b)[A-Za-z_]\w*\s*=\s*)0x0*%X\b' % (name, int(addr, 16)), r'\g<1>0', text)
+    text, n = re.subn(r'(?m)^(\s*%s\s*=\s*)(0x[0-9A-Fa-f]+|\d+)[^\n]*$' % name, r'\g<1>' + addr, text)
+    if n != 1:
+        sys.exit('ensure_symbols: %s harus ada tepat satu kali di config (ada %d)' % (name, n))
+print('ensure_symbols: %d alamat DSOUND dipasang' % len(DSOUND_ADDRS))
+open(toml, 'w', encoding='utf8').write(text)
 
 # xbe_symbols menimpa config/game.toml, jadi [[hook]] ditaruh di patch/game_hooks.toml dan ditambahkan di sini.
 import os

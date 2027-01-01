@@ -261,3 +261,7 @@ data XPP_MemoryUnitType
 
 symbols D3DDevice_SetVertexShaderInput
 symbols D3DDevice_RunPushBuffer
+symbols IDirectSoundBuffer_SetPitch
+symbols IDirectSoundBuffer_SetDistanceFactor
+symbols IDirectSoundBuffer_SetDopplerFactor
+symbols IDirectSoundBuffer_SetRolloffFactor
