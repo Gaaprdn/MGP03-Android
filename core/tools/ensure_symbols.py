@@ -13,6 +13,7 @@ OVERRIDES = {
     'D3D_DeferredTextureState': '0x2B91B8',
     'D3D_SimpleRenderStateEncode': '0x2EBAA4',
     'D3DDevice_LoadVertexShader': '0x2AD220',
+    'D3DDevice_SetPalette': '0x2AB6E0',
 }
 # [abi] terverifikasi dari disassembly D3D8LTCG MotoGP 3 (XDK 5849)
 ABI_OVERRIDES = {
@@ -21,6 +22,7 @@ ABI_OVERRIDES = {
     'D3DDevice_LoadVertexShader': '["eax", "stack"]',
     'D3DDevice_SelectVertexShader': '["eax", "ebx"]',
     'D3DDevice_SetIndices': '["ebx", "stack"]',
+    'D3DDevice_SetPalette': '["eax", "stack"]',
     'D3DDevice_SetPixelShader': '["eax"]',
     'D3DDevice_SetPixelShaderConstant': '["ecx", "stack", "eax"]',
     'D3DDevice_SetShaderConstantMode': '["eax"]',
