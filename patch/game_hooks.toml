@@ -43,3 +43,17 @@ call = "motogp3_ensure_backbuffer_slots"
 at = 0x24D84F
 call = "motogp3_xonline_get_users"
 on_true = "ret"
+
+# Kamera lebar (PRDN_FULLSCREEN_NATIVE_WIDE): tiga tempat game menghitung tinggi/lebar proyeksi, diukur dari default.xbe
+# (cek byte widescreen [[0x3974BC]] diikuti pengali 0,75 atau konstanta 9/16).
+[[hook]]
+at = 0x34B97
+call = "motogp3_wide_camera"
+
+[[hook]]
+at = 0x133D30
+call = "motogp3_wide_projection"
+
+[[hook]]
+at = 0x66431
+call = "motogp3_wide_effect"
